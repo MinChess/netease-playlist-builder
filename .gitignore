@@ -1,0 +1,6 @@
+.cache/
+__pycache__/
+*.pyc
+outputs/
+.env
+*.session.json
