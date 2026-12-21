@@ -21,6 +21,13 @@
 
 这次不是模板演示，而是一次真实执行：用户发来一张音乐节海报，希望做一份专属预习歌单，确认后直接创建到网易云账号。
 
+<p align="center">
+  <img src="assets/festival-poster.jpg" width="40%" alt="2027 宜宾星辰时代音乐节原海报（输入）" />
+  &nbsp;&nbsp;
+  <img src="assets/playlist-poster.png" width="52%" alt="2027宜宾星辰时代音乐节·专属精选（103首）歌单宣传海报（输出）" />
+</p>
+<p align="center"><sub>输入：音乐节原海报　→　输出：自动整理生成的歌单宣传海报（含扫码直达歌单的二维码）</sub></p>
+
 ![音乐节真实案例](assets/festival-case.png)
 
 发生了什么：
@@ -107,6 +114,8 @@ assets/                           # README 配图
   hero-banner.png
   workflow.png
   festival-case.png
+  festival-poster.jpg             # 本次音乐节原海报（输入示例）
+  playlist-poster.png             # 生成的歌单宣传海报（输出示例，含歌单二维码）
 scripts/
   netease_common.py               # WEAPI、cookie 导出、搜索、解析、建单
   search_netease.py               # 只读搜索
