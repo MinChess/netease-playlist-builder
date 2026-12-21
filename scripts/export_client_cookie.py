@@ -35,22 +35,29 @@ def main() -> int:
         return 1
 
     out_path = Path(args.out)
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    out_path.write_text(
+    nc.atomic_write_text(
+        out_path,
         json.dumps({"cookies": cookies, "source": "netease_client"}, ensure_ascii=False, indent=2),
-        encoding="utf-8",
+        sensitive=True,
     )
     info = {
         "success": True,
         "output": str(out_path),
         "cookie_names": sorted(cookies.keys()),
-        "note": "cookie 文件包含登录凭据，请勿提交到 git；任务结束后可删除。",
+        "has_music_u": bool(cookies.get("MUSIC_U")),
+        "has_csrf": bool(cookies.get("__csrf")),
+        "note": "Cookie file contains login credentials; do not commit it. Delete when no longer needed.",
     }
     if args.check:
         session = nc.session_from_cookies(cookies)
         profile = nc.get_account(session)
         info["verified"] = bool(profile)
         info["nickname"] = (profile or {}).get("nickname")
+        if not profile:
+            info["success"] = False
+            info["error"] = "Cookie exported but the account endpoint rejected the session."
+            print(json.dumps(info, ensure_ascii=False, indent=2))
+            return 1
     print(json.dumps(info, ensure_ascii=False, indent=2))
     return 0
 

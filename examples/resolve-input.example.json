@@ -1,30 +1,30 @@
 {
-  "name": "示例：周末公路自驾歌单",
-  "description": "按用户确认的候选清单生成，含 Suno 风格与经典摇滚。",
+  "name": "Example: Weekend Road Trip",
+  "description": "Example input for resolve_tracks.py. Replace with the user-confirmed track list.",
   "songs": [
     {
-      "section": "开场",
+      "section": "Open",
       "artist": "痛仰乐队",
       "title": "公路之歌"
     },
     {
-      "section": "开场",
+      "section": "Open",
       "artist": "痛仰乐队",
       "title": "西湖"
     },
     {
-      "section": "推进",
+      "section": "Build",
       "artist": "王以太",
       "title": "目不转睛",
       "aliases": ["王闪火"]
     },
     {
-      "section": "推进",
+      "section": "Build",
       "artist": "GALI",
       "title": "70%"
     },
     {
-      "section": "收尾",
+      "section": "Close",
       "artist": "陈佳伟",
       "title": "爱情治疗"
     }

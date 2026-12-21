@@ -1,97 +1,97 @@
-# 调研与选曲工作流
+# Research and Curation Workflow
 
-## 1. 需求类型与调研路径
+## 1. Request Types and Research Paths
 
-### A. 音乐节 / 演出专属歌单
+### A. Music festival / concert playlist
 
-**目标**：让用户去之前能预习、现场能跟上大合唱，并且尽量符合艺人真实会唱的曲目。
+**Goal**: help the user preview the lineup and sing along live, using songs the artists are actually likely to play.
 
-调研清单：
+Checklist:
 
-1. **官方信息**：音乐节名称、日期（注意年份）、城市/场地、分天主题（如 1 天摇滚 1 天说唱）、完整阵容。来源优先级：主办方微博/公众号 → 地方官方融媒/新闻网 → 大麦/秀动/票务页 → 音乐节资讯账号。
-2. **演出时间表**：是否已公布；未公布时说明「目前按阵容分组，不代表出场顺序」，不要编造时段。若已公布，按出场顺序和时长排版。
-3. **每位艺人的现场曲目预测**：
-   - 最近 3–6 个月的音乐节/巡演 setlist（B 站现场视频标题/简介、微博乐评、官方歌单解析、演出审批公示）
-   - 新专辑/新单曲（可能带 1–2 首新歌）
-   - 网易云歌手页热门曲（用 `search_netease.py hot "<艺人>"` 抓取）
-   - 代表作/大合唱曲目
-4. **标注置信度**：
-   - ★★★ 近期现场实唱 / 官方已明示 / 这是本场明确公布的环节
-   - ★★ 近期巡演或同类型音乐节常唱 / 平台热门代表作
-   - ★ 曲库热度推测 / 资料较少的艺人
-5. **身份核对**：同名或小众艺人容易认错（如“李宇帆”有不同同名歌手），用官方艺人账号、简介、代表作交叉确认；网易云实际艺名可能与海报不同（如 `太白Great White Planet`、`雾也至Woo Yeah`、`Akey圳南`）。
-6. **可用性核对**：用网易云搜索确认每首歌能检索到；把找不到的曲目移入「网易云未收录/不可播清单」，说明只在其他平台有的情况并给出替换。
+1. **Official information**: festival name, dates (verify the year), city/venue, day themes (e.g. rock day / rap day), full lineup. Source priority: organizer social accounts → local official news → ticketing pages → festival news accounts.
+2. **Set times**: check whether published. If not, say "grouped by lineup for now, not performance order" — never invent time slots. If published, order the list by performance slot and duration.
+3. **Per-artist song prediction**:
+   - Recent festival/tour setlists from the last 3–6 months (live video titles/descriptions, reviews, official playlist breakdowns, performance approval notices)
+   - New albums/singles (likely 1–2 new songs in the set)
+   - NetEase artist hot songs (`search_netease.py hot "<artist>"`)
+   - Signature / sing-along tracks
+4. **Confidence labels**:
+   - ★★★ recently played live / officially stated / explicitly announced for this show
+   - ★★ frequently played on recent tours or similar festivals / platform hot representative track
+   - ★ catalog popularity guess / artists with little public live data
+5. **Identity checks**: same-name or small artists are easy to confuse (e.g. different artists named "Li Yufan"). Cross-check with official artist accounts, bios, and representative works; the NetEase artist name may differ from the poster (`太白Great White Planet`, `雾也至Woo Yeah`, `Akey圳南`).
+6. **Availability checks**: verify every track on NetEase search. Move unavailable tracks to an "unavailable / other platform only" list, explain the situation, and suggest replacements.
 
-常见坑：
+Common pitfalls:
 
-- 演出年份写错（以官方为准）
-- 海报「按首字母排序」被误当作演出顺序
-- 网易云只有 Live/Remix/伴奏版本（保留时交付要说明）
-- 把翻唱/同名歌手/同名曲目解析错（`resolve_tracks.py` 会按歌手名过滤，仍需人工检查 `matched_title`）
-- 网易云热门榜会随新专辑变化，老歌需用作品名直接搜索核实
+- Wrong festival year (always follow official sources)
+- Treating "alphabetical lineup" as performance order
+- NetEase only has Live / Remix / instrumental versions (keep them only if disclosed)
+- Resolving covers, same-name artists, or same-name songs incorrectly (`resolve_tracks.py` filters by artist name, but still inspect `matched_title` / `matched_artist`)
+- NetEase hot lists shift with new albums; verify older songs by exact title search
 
-### B. 场景 / 心情 / 功能歌单
+### B. Scene / mood / activity playlist
 
-把模糊描述拆成可检索维度：
+Decompose vague descriptions into searchable dimensions:
 
-| 维度 | 示例问题 | 用途 |
+| Dimension | Example questions | Why it matters |
 | --- | --- | --- |
-| 使用场景 | 通勤、写代码、健身、睡前、开车、咖啡馆、雨天 | 决定能量曲线与歌词干扰度 |
-| 情绪/能量 | 平静→热血（1–10）、开心/忧郁、是否需要歌词 | 决定选曲情绪 |
-| 曲风 | 独立摇滚、说唱、City Pop、Lo-fi、后摇、民谣、电子 | 决定关键词与艺人池 |
-| 年代/语言 | 90 年代、2000 年代、华语/英语/日语/粤语、纯音乐 | 收窄搜索 |
-| 规模 | 多少首 / 多长时间 / 是否循环 | 决定总量与重复度 |
+| Activity | commute, coding, workout, bedtime, driving, café, rainy day | Shapes energy curve and vocal distraction |
+| Mood / energy | calm → hype (1–10), happy/sad, vocals needed? | Drives selection |
+| Genre | indie rock, rap, City Pop, Lo-fi, post-rock, folk, electronic | Keywords and artist pool |
+| Era / language | 90s, 2000s, Mandarin/English/Japanese/Cantonese, instrumental | Narrows search |
+| Size | track count / duration / looping? | Total length and repetition |
 
-调研方法：
-- 先用网易云搜歌/搜歌单/艺人热门曲取样
-- 查看同类高播放歌单的曲目构成，总结「核心艺人 + 氛围曲 + 惊喜曲」比例
-- 避免整张歌单都是同一艺人或同一首热歌；注意曲目之间的过渡
-- 分 3–4 个情绪段（如 进入状态 → 专注 → 拉升 → 收尾）组织候选表
+Research method:
+- Sample NetEase song/search/artist hot results first
+- Review track composition of popular playlists in the same scene: "core artists + mood tracks + surprise picks"
+- Avoid one artist or the same hit repeated throughout; watch transitions
+- Organize the candidate table into 3–4 mood phases (warm-up → focus → lift → wind-down)
 
-### C. 种子歌曲 / 种子艺人延展
+### C. Seed songs / seed artists expansion
 
-1. 列出种子曲目的风格标签：曲风、语言、年代、节奏、人声、情绪。
-2. 用三种方式扩展：
-   - 同艺人其他热门/冷门曲（每个种子艺人 2–3 首）
-   - 相似曲风/情绪的其他艺人（每个艺人 2–3 首）
-   - 时代/语言邻近的经典曲（补充质感）
-3. 按「熟悉度」排布：种子曲打头，延伸到新发现，最后回到高共鸣曲目。
-4. 去重与比例控制：同一艺人不宜过量，避免单曲循环感。
+1. Extract style traits: genre, language, era, tempo, vocals, mood.
+2. Expand in three ways:
+   - Other popular/deep tracks by the same seed artists (2–3 per artist)
+   - Similar-style/mood artists (2–3 per artist)
+   - Era/language neighbors for texture
+3. Order by familiarity: seeds first → new discoveries → high-resonance closing tracks.
+4. Deduplicate and balance: cap each artist, avoid a single-track loop feel.
 
-## 2. 选曲结构与数量估算
+## 2. Selection Structure and Length Estimation
 
-- 单曲平均约 4 分钟：
-  - 60 分钟 ≈ 15 首
-  - 2 小时 ≈ 30 首
-  - 4 小时 ≈ 60 首
-  - 8 小时 ≈ 120 首
-- 推荐结构：
-  - **音乐节合辑**：按 Day 1 → Day 2 分组；每天再按头部/中坚/新声或风格分组
-  - **场景歌单**：按时间/情绪曲线分段（开场→推进→高潮→收束），避免一开始就全放最炸的歌
-  - **种子延展**：种子曲 → 相似新发现 → 同情绪高潮 → 松弛收尾
-- 每段可标注用途（大合唱 / 预热 / 专注 / 过渡 / 收尾）。
+- Average ~4 minutes per track:
+  - 60 min ≈ 15 tracks
+  - 2 hours ≈ 30 tracks
+  - 4 hours ≈ 60 tracks
+  - 8 hours ≈ 120 tracks
+- Recommended structure:
+  - **Festival mix**: grouped Day 1 → Day 2; within each day by headliners/mid-tier/new acts or genre
+  - **Scene playlist**: segmented by time/energy curve (open → build → peak → close)
+  - **Seed expansion**: seeds → similar discoveries → emotional peak → relaxed finish
+- Tag each section with a purpose (sing-along / warm-up / focus / transition / wind-down).
 
-## 3. 候选清单模板要点
+## 3. Candidate List Template Essentials
 
-使用 `templates/playlist-plan.md`，必须包含：
+Use `templates/playlist-plan.md`; always include:
 
-1. 背景信息与假设（例如官方时间表尚未公布）
-2. 置信度/标记说明
-3. 分组表格：
-   - 音乐节：`艺人 | 现场推测·主推 | 网易云热门补充 | 备选/备注`
-   - 场景/其他：`段落 | 曲目 | 艺人 | 推荐理由 | 情绪/能量 | 备注`
-4. 数量与时长估算
-5. 网易云未收录/不可播清单与替换建议
-6. 待用户确认的问题（精选/全量、删改、隐私、歌单名称）
+1. Background and assumptions (e.g. official set times not published)
+2. Confidence/tag legend
+3. Grouped tables:
+   - Festival: `Artist | Predicted live picks | NetEase hot additions | Backups/notes`
+   - Scene/other: `Section | Track | Artist | Reason | Mood/energy | Notes`
+4. Count and duration estimate
+5. NetEase unavailable list and replacements
+6. Decisions needed from the user (curated/full, edits, privacy, playlist name)
 
-## 4. 确认后的落地步骤
+## 4. Steps After Confirmation
 
-1. 将确认后的曲目写入 JSON（格式见 `examples/resolve-input.example.json`），保留 `section` / `artist` / `title` / 可选 `aliases`。
-2. `python scripts/resolve_tracks.py --input ... --output ...` 解析歌曲 ID。
-3. 处理 `unresolved`：
-   - 调整曲名/歌手/别名重试
-   - 或与用户确认替换歌
-4. 复核 `matched_title` 与 `matched_artist`，特别检查 Live/Remix/翻唱/同名曲。
-5. 先 dry-run：`python scripts/create_playlist.py --input resolved.json`
-6. 用户确认后：`python scripts/create_playlist.py --input resolved.json --yes --result-out outputs/playlist_result.json`
-7. 核对返回的 `expected_count`、`actual_count`、`missing_ids`；把链接与版本说明交付用户。
+1. Write the confirmed tracks into JSON (see `examples/resolve-input.example.json`), keeping `section` / `artist` / `title` / optional `aliases`.
+2. Resolve IDs: `python scripts/resolve_tracks.py --input plan.json --output resolved.json`
+3. Handle `unresolved` and `duplicates`:
+   - Fix title/artist/alias and retry
+   - Or confirm a replacement with the user
+4. Inspect `matched_title` / `matched_artist`, especially Live/Remix/covers/same-name songs.
+5. Dry run: `python scripts/create_playlist.py --input resolved.json`
+6. After explicit confirmation: `python scripts/create_playlist.py --input resolved.json --yes --result-out outputs/playlist_result.json`
+7. Check `expected_count`, `actual_count`, `missing_ids`; share the link and version notes. If writing failed mid-way, resume with `--playlist-id <id> --yes`.

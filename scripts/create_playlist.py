@@ -7,8 +7,10 @@ NOT touch the NetEase account. Run with ``--yes`` only after the user has
 explicitly confirmed the final track list.
 
 Usage:
-  python create_playlist.py --input resolved.json            # dry run
-  python create_playlist.py --input resolved.json --yes      # actually create
+  python create_playlist.py --input resolved.json                    # dry run
+  python create_playlist.py --input resolved.json --yes              # create
+  python create_playlist.py --input resolved.json --yes --playlist-id <id>
+                                                                     # resume missing
 """
 from __future__ import annotations
 
@@ -16,19 +18,74 @@ import argparse
 import json
 import sys
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Tuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import netease_common as nc  # noqa: E402
 
 
+def _emit(payload: Dict[str, Any]) -> None:
+    print(json.dumps(payload, ensure_ascii=False, indent=2))
+
+
 def _load_tracks(path: Path) -> Dict[str, Any]:
-    data = json.loads(path.read_text(encoding="utf-8"))
+    if not path.exists():
+        raise ValueError(f"input file not found: {path}")
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except Exception as exc:
+        raise ValueError(f"invalid input JSON: {exc}") from exc
     if isinstance(data, list):
         data = {"songs": data}
     if not isinstance(data, dict):
-        raise SystemExit("Input must be a JSON object or list.")
+        raise ValueError("input must be a JSON object or list")
     return data
+
+
+def _collect_ids(tracks: List[Dict[str, Any]]) -> Tuple[List[int], List[Dict[str, Any]]]:
+    invalid: List[Dict[str, Any]] = []
+    ids: List[int] = []
+    seen = set()
+    for track in tracks:
+        raw_id = track.get("id")
+        if raw_id is None:
+            invalid.append(track)
+            continue
+        try:
+            track_id = int(raw_id)
+        except (TypeError, ValueError):
+            invalid.append(track)
+            continue
+        if track_id <= 0:
+            invalid.append(track)
+            continue
+        if track_id not in seen:
+            seen.add(track_id)
+            ids.append(track_id)
+    return ids, invalid
+
+
+def _verify(session, playlist_id: int, ids: List[int], account: Dict[str, Any], source: str, privacy: str, resumed: bool) -> Dict[str, Any]:
+    pl = nc.playlist_detail(playlist_id, session=session)
+    actual_ids = [t.get("id") for t in (pl.get("tracks") or []) if t.get("id")]
+    track_count = pl.get("trackCount")
+    actual_count = int(track_count) if isinstance(track_count, int) else len(actual_ids)
+    missing_ids = sorted(set(ids) - set(actual_ids)) if actual_ids else []
+    result = {
+        "success": True,
+        "playlist_id": playlist_id,
+        "name": pl.get("name") or "",
+        "description": pl.get("description") or "",
+        "link": f"https://music.163.com/#/playlist?id={playlist_id}",
+        "creator": (pl.get("creator") or {}).get("nickname") or account.get("nickname"),
+        "auth_source": source,
+        "expected_count": len(ids),
+        "actual_count": actual_count,
+        "missing_ids": missing_ids,
+        "privacy": privacy,
+        "resumed": resumed,
+    }
+    return result
 
 
 def main() -> int:
@@ -41,48 +98,70 @@ def main() -> int:
     parser.add_argument("--cache", default=None, help="path to cached cookie JSON")
     parser.add_argument("--client-root", default=None, help="NetEase client data directory")
     parser.add_argument("--result-out", default=None, help="write creation result JSON here")
-    parser.add_argument("--yes", action="store_true", help="actually create the playlist (default: dry run)")
+    parser.add_argument("--yes", action="store_true", help="actually write to NetEase (default: dry run)")
     parser.add_argument("--skip-missing", action="store_true", help="skip songs without a resolved id")
+    parser.add_argument(
+        "--playlist-id",
+        type=int,
+        default=None,
+        help="resume mode: do not create a new playlist, add missing tracks to this existing playlist",
+    )
     args = parser.parse_args()
 
-    data = _load_tracks(Path(args.input))
-    name = args.name or data.get("name") or ""
-    description = args.description if args.description is not None else (data.get("description") or "")
+    result_out = Path(args.result_out) if args.result_out else None
 
-    songs: List[Dict[str, Any]] = data.get("songs") or []
-    missing = [s for s in songs if not s.get("id")]
+    try:
+        data = _load_tracks(Path(args.input))
+    except ValueError as exc:
+        _emit({"success": False, "error": str(exc)})
+        return 1
+
+    songs = data.get("songs")
+    if not isinstance(songs, list) or not songs:
+        _emit({"success": False, "error": "input JSON has no 'songs' list"})
+        return 1
+
+    name = (args.name if args.name is not None else data.get("name") or "").strip()
+    description = (args.description if args.description is not None else data.get("description") or "").strip()
+    tracks = [s for s in songs if isinstance(s, dict)]
+    if len(tracks) != len(songs):
+        _emit({"success": False, "error": "every entry in 'songs' must be an object"})
+        return 1
+
+    missing = [s for s in tracks if s.get("id") is None]
     if missing and not args.skip_missing:
-        print(
-            json.dumps(
-                {
-                    "error": "input contains unresolved songs",
-                    "missing": [{"artist": s.get("artist"), "title": s.get("title")} for s in missing],
-                    "hint": "resolve them first or pass --skip-missing",
-                },
-                ensure_ascii=False,
-                indent=2,
-            )
+        _emit(
+            {
+                "success": False,
+                "error": "input contains unresolved songs",
+                "missing": [{"artist": s.get("artist"), "title": s.get("title")} for s in missing],
+                "hint": "resolve them first or pass --skip-missing",
+            }
         )
         return 1
-    tracks = [s for s in songs if s.get("id")]
+    tracks = [s for s in tracks if s.get("id") is not None]
 
-    ids: List[int] = []
-    seen = set()
-    for s in tracks:
-        tid = int(s["id"])
-        if tid not in seen:
-            seen.add(tid)
-            ids.append(tid)
+    ids, invalid = _collect_ids(tracks)
+    if invalid:
+        _emit(
+            {
+                "success": False,
+                "error": "input contains invalid song ids",
+                "invalid": [{"artist": s.get("artist"), "title": s.get("title"), "id": s.get("id")} for s in invalid],
+            }
+        )
+        return 1
 
-    if not name:
-        print(json.dumps({"error": "playlist name is empty; pass --name"}, ensure_ascii=False))
+    if args.playlist_id is None and not name:
+        _emit({"success": False, "error": "playlist name is empty; pass --name"})
         return 1
     if not ids:
-        print(json.dumps({"error": "no tracks to add"}, ensure_ascii=False))
+        _emit({"success": False, "error": "no tracks to add"})
         return 1
 
     preview = {
         "dry_run": not args.yes,
+        "resume_playlist_id": args.playlist_id,
         "name": name,
         "description": description,
         "privacy": args.privacy,
@@ -97,8 +176,12 @@ def main() -> int:
         ],
     }
     if not args.yes:
-        print(json.dumps(preview, ensure_ascii=False, indent=2))
-        print("\n[dry-run] 未创建歌单；请先获得用户明确确认，再附加 --yes 执行。", file=sys.stderr)
+        _emit(preview)
+        print(
+            "\n[dry-run] No playlist was created. Show this summary to the user and re-run with "
+            "--yes only after explicit confirmation.",
+            file=sys.stderr,
+        )
         return 0
 
     try:
@@ -108,43 +191,67 @@ def main() -> int:
             client_root=args.client_root,
         )
     except Exception as exc:
-        print(json.dumps({"error": str(exc)}, ensure_ascii=False, indent=2))
+        _emit({"success": False, "error": str(exc)})
         return 1
 
     account = nc.get_account(session)
     if not account:
-        print(json.dumps({"error": "登录态无效，请重新登录网易云客户端或更新 NETEASE_COOKIE"}, ensure_ascii=False, indent=2))
+        _emit({"success": False, "error": "invalid login session; log in to NetEase or refresh NETEASE_COOKIE"})
         return 1
 
     privacy = "0" if args.privacy == "public" else "10"
+    playlist_id = args.playlist_id
+    resumed = playlist_id is not None
+    ids_to_add = ids
     try:
-        pid = nc.create_playlist(session, name=name, description=description, privacy=privacy)
-        nc.add_tracks_to_playlist(session, pid, ids)
+        if resumed:
+            existing = nc.playlist_detail(int(playlist_id), session=session)
+            existing_ids = {t.get("id") for t in (existing.get("tracks") or [])}
+            ids_to_add = [track_id for track_id in ids if track_id not in existing_ids]
+            name = name or existing.get("name") or ""
+            description = description or existing.get("description") or ""
+        else:
+            playlist_id = nc.create_playlist(session, name=name, description=description, privacy=privacy)
+
+        if ids_to_add:
+            nc.add_tracks_to_playlist(session, int(playlist_id), ids_to_add)
+        result = _verify(session, int(playlist_id), ids, account, source, privacy, resumed)
+    except nc.PlaylistAddError as exc:
+        partial = {
+            "success": False,
+            "error": str(exc),
+            "playlist_id": exc.playlist_id,
+            "added_count": exc.added,
+            "failed_ids": exc.failed_ids,
+            "link": f"https://music.163.com/#/playlist?id={exc.playlist_id}",
+            "hint": "Playlist was already created. Fix the issue and resume with: "
+            f"--playlist-id {exc.playlist_id} --yes",
+        }
+        if result_out:
+            nc.atomic_write_text(result_out, json.dumps(partial, ensure_ascii=False, indent=2))
+        _emit(partial)
+        return 2
     except Exception as exc:
-        print(json.dumps({"error": str(exc)}, ensure_ascii=False, indent=2))
+        partial = {"success": False, "error": str(exc), "playlist_id": playlist_id}
+        if playlist_id:
+            partial["link"] = f"https://music.163.com/#/playlist?id={playlist_id}"
+            partial["hint"] = (
+                "If the playlist exists, resume with: "
+                f"--playlist-id {playlist_id} --yes"
+            )
+        if result_out:
+            nc.atomic_write_text(result_out, json.dumps(partial, ensure_ascii=False, indent=2))
+        _emit(partial)
         return 1
 
-    pl = nc.playlist_detail(pid, session=session)
-    actual_ids = [t.get("id") for t in (pl.get("tracks") or [])]
-    result = {
-        "success": True,
-        "playlist_id": pid,
-        "name": pl.get("name") or name,
-        "description": pl.get("description") or description,
-        "link": f"https://music.163.com/#/playlist?id={pid}",
-        "creator": (pl.get("creator") or {}).get("nickname") or account.get("nickname"),
-        "auth_source": source,
-        "expected_count": len(ids),
-        "actual_count": len(actual_ids),
-        "missing_ids": sorted(set(ids) - set(actual_ids)),
-        "privacy": args.privacy,
-    }
-    if args.result_out:
-        out_path = Path(args.result_out)
-        out_path.parent.mkdir(parents=True, exist_ok=True)
-        out_path.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(json.dumps(result, ensure_ascii=False, indent=2))
-    return 0 if not result["missing_ids"] and len(actual_ids) == len(ids) else 2
+    if result["missing_ids"]:
+        result["warning"] = "some tracks are missing; resume with --playlist-id to retry"
+    elif result["actual_count"] != len(ids):
+        result["warning"] = "track count mismatch; inspect the playlist or resume with --playlist-id"
+    if result_out:
+        nc.atomic_write_text(result_out, json.dumps(result, ensure_ascii=False, indent=2))
+    _emit(result)
+    return 0 if not result.get("warning") else 2
 
 
 if __name__ == "__main__":

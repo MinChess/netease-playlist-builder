@@ -3,9 +3,9 @@
 """Search NetEase Cloud Music for songs, artists, hot songs, and playlist details.
 
 Examples:
-  python search_netease.py song "西湖 痛仰"
-  python search_netease.py artist "痛仰乐队"
-  python search_netease.py hot "痛仰乐队" --limit 20
+  python search_netease.py song "West Lake Misero Faith" --limit 5
+  python search_netease.py artist "Miserable Faith"
+  python search_netease.py hot "Miserable Faith" --limit 20
   python search_netease.py playlist 18756069297
 """
 from __future__ import annotations
@@ -45,52 +45,64 @@ def main() -> int:
 
     args = parser.parse_args()
 
-    if args.cmd == "song":
-        songs = [nc.simplify_song(s) for s in nc.search_songs(args.keyword, limit=args.limit)]
-        _print({"keyword": args.keyword, "count": len(songs), "songs": songs})
-        return 0
-
-    if args.cmd == "artist":
-        artists = nc.search_artists(args.keyword, limit=args.limit)
-        out = [
-            {
-                "id": a.get("id"),
-                "name": a.get("name"),
-                "alias": a.get("alias"),
-                "music_size": a.get("musicSize"),
-            }
-            for a in artists
-        ]
-        _print({"keyword": args.keyword, "count": len(out), "artists": out})
-        return 0
-
-    if args.cmd == "hot":
-        artist_id = args.artist_id
-        artist_name = args.name
-        if not artist_id:
-            found = nc.search_artists(args.name, limit=3)
-            if not found:
-                _print({"error": "artist not found", "name": args.name})
+    try:
+        if args.cmd == "song":
+            keyword = args.keyword.strip()
+            if not keyword:
+                _print({"error": "keyword must not be empty"})
                 return 1
-            artist_id = found[0].get("id")
-            artist_name = found[0].get("name") or args.name
-        hot = [nc.simplify_song(s) for s in nc.artist_hot_songs(int(artist_id), limit=args.limit)]
-        _print({"artist_id": artist_id, "artist": artist_name, "count": len(hot), "songs": hot})
-        return 0
+            songs = [nc.simplify_song(s) for s in nc.search_songs(keyword, limit=args.limit)]
+            _print({"keyword": keyword, "count": len(songs), "songs": songs})
+            return 0
 
-    if args.cmd == "playlist":
-        pl = nc.playlist_detail(args.playlist_id)
-        tracks = [nc.simplify_song(t) for t in (pl.get("tracks") or [])]
-        _print(
-            {
-                "id": pl.get("id") or args.playlist_id,
-                "name": pl.get("name"),
-                "track_count": pl.get("trackCount"),
-                "creator": (pl.get("creator") or {}).get("nickname"),
-                "tracks": tracks,
-            }
-        )
-        return 0
+        if args.cmd == "artist":
+            keyword = args.keyword.strip()
+            if not keyword:
+                _print({"error": "keyword must not be empty"})
+                return 1
+            artists = nc.search_artists(keyword, limit=args.limit)
+            out = [
+                {
+                    "id": a.get("id"),
+                    "name": a.get("name"),
+                    "alias": a.get("alias"),
+                    "music_size": a.get("musicSize"),
+                }
+                for a in artists
+            ]
+            _print({"keyword": keyword, "count": len(out), "artists": out})
+            return 0
+
+        if args.cmd == "hot":
+            artist_id = args.artist_id
+            artist_name = args.name
+            if not artist_id:
+                found = nc.search_artists(args.name, limit=3)
+                if not found:
+                    _print({"error": "artist not found", "name": args.name})
+                    return 1
+                artist_id = found[0].get("id")
+                artist_name = found[0].get("name") or args.name
+            hot = [nc.simplify_song(s) for s in nc.artist_hot_songs(int(artist_id), limit=args.limit)]
+            _print({"artist_id": artist_id, "artist": artist_name, "count": len(hot), "songs": hot})
+            return 0
+
+        if args.cmd == "playlist":
+            pl = nc.playlist_detail(args.playlist_id)
+            tracks = [nc.simplify_song(t) for t in (pl.get("tracks") or [])]
+            _print(
+                {
+                    "id": pl.get("id") or args.playlist_id,
+                    "name": pl.get("name"),
+                    "track_count": pl.get("trackCount"),
+                    "creator": (pl.get("creator") or {}).get("nickname"),
+                    "tracks": tracks,
+                }
+            )
+            return 0
+    except Exception as exc:
+        _print({"error": str(exc)})
+        return 1
 
     parser.print_help()
     return 2

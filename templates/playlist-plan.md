@@ -1,59 +1,59 @@
-# <歌单主题> · 候选曲目清单
+# <Playlist Theme> · Candidate Track List
 
-## 基本信息
+## Basics
 
-- 主题 / 活动：
-- 日期 / 场景：
-- 输入来源：（阵容图 / 官方链接 / 种子歌曲 / 用户描述）
-- 目标规模：约 __ 首（约 __ 小时）
-- 公开 / 隐私：
-- 备注：<例如：官方演出时间表尚未公布，当前按天/风格分组>
+- Theme / event:
+- Date / scene:
+- Input source: (lineup poster / official link / seed songs / user description)
+- Target size: ~__ tracks (~__ hours)
+- Privacy: public / private
+- Notes: <e.g. official set times are not published; grouped by day/style for now>
 
-## 置信度 / 标记说明
+## Confidence / Tag Legend
 
-- ★★★：官方明示 / 近期现场实唱 / 强依据
-- ★★：近期巡演或同类场景常唱 / 平台热门代表作
-- ★：推测或资料较少
-
----
-
-## 候选分组
-
-### <分组 1 / Day 1 / 情绪段 1>
-
-| 艺人 / 来源 | 主推曲目 | 热门补充 | 备选 / 备注 |
-| --- | --- | --- | --- |
-| | | | |
-
-### <分组 2 / Day 2 / 情绪段 2>
-
-| 艺人 / 来源 | 主推曲目 | 热门补充 | 备选 / 备注 |
-| --- | --- | --- | --- |
-| | | | |
+- ★★★: officially stated / recently played live / strong evidence
+- ★★: frequent on recent tours or similar scenes / platform hot representative track
+- ★: speculative or limited public data
 
 ---
 
-## 数量与时长估算
+## Candidate Groups
 
-- 主推 __ 首 + 热门补充 __ 首，共 __ 首
-- 估算时长：约 __ 小时（按每首约 4 分钟）
+### <Section 1 / Day 1 / Mood Phase 1>
 
-## 网易云未收录 / 不可播清单
-
-| 艺人 / 来源 | 曲目 | 情况 | 替换建议 |
+| Artist / Source | Primary Picks | Popular Additions | Backups / Notes |
 | --- | --- | --- | --- |
 | | | | |
 
-## 待确认
+### <Section 2 / Day 2 / Mood Phase 2>
 
-1. 选择版本：精选版（约 __ 首）/ 全量版（约 __ 首）
-2. 需要删除或替换的曲目 / 艺人：
-3. 歌单名称：
-4. 公开或隐私：
-5. 确认后是否直接创建到网易云账号：
+| Artist / Source | Primary Picks | Popular Additions | Backups / Notes |
+| --- | --- | --- | --- |
+| | | | |
 
-## 调研来源
+---
 
-- 官方阵容：
-- 现场歌单：
-- 平台数据：
+## Count and Duration Estimate
+
+- Primary __ + popular additions __ = __ tracks
+- Estimated duration: ~__ hours (~4 minutes per track)
+
+## NetEase Unavailable / Other-Platform List
+
+| Artist / Source | Track | Status | Suggested Replacement |
+| --- | --- | --- | --- |
+| | | | |
+
+## Decisions Needed
+
+1. Version: curated (~__ tracks) / full (~__ tracks)
+2. Tracks or artists to remove or replace:
+3. Playlist name:
+4. Public or private:
+5. Create directly to the NetEase account after confirmation?
+
+## Research Sources
+
+- Official lineup:
+- Live setlists:
+- Platform data:
